@@ -4,7 +4,6 @@ import json
 import os
 import pickle
 import pandas as pd
-from pathlib import Path
 import requests
 import re
 from rapidfuzz import fuzz
@@ -250,11 +249,12 @@ def recommend_by_title(title, session_id=None, top_n=12, streamlit_secrets=None)
     ]]
 
 
-def popular_movies(top_n=8, streamlit_secrets=None):
-    scored = movies[movies['rating_count'] >= 50].sort_values(
+def popular_movies(top_n=8, pool_size=100, streamlit_secrets=None):
+    pool = movies[movies['rating_count'] >= 50].sort_values(
         ['weighted_score', 'rating_count'], ascending=False
-    ).head(top_n).copy()
+    ).head(pool_size)
 
+    scored = pool.sample(n=min(top_n, len(pool))).copy()
     scored = scored.apply(lambda row: enrich_row(row, streamlit_secrets), axis=1)
 
     return scored[[

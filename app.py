@@ -3,7 +3,6 @@ from pathlib import Path
 import random
 import urllib.parse
 import uuid
-
 import pandas as pd
 import requests
 import streamlit as st
@@ -44,9 +43,9 @@ PLACEHOLDER_POSTER = "https://via.placeholder.com/300x450.png?text=No+Poster"
 
 
 # --- SAFE DATA & API HELPERS ---
-def fetch_popular_pool(limit: int) -> pd.DataFrame:
+def fetch_popular_pool(limit: int, pool_size: int = 100) -> pd.DataFrame:
     try:
-        df = popular_movies(limit, st.secrets)
+        df = popular_movies(top_n=limit, pool_size=pool_size, streamlit_secrets=st.secrets)
         return df if isinstance(df, pd.DataFrame) else pd.DataFrame()
     except Exception as exc:
         st.error(f"Failed to load popular movies pool: {exc}")
@@ -110,9 +109,8 @@ def fetch_watch_providers(tmdb_id, api_key: str, region: str = "IN"):
 
 # --- INITIALIZE DAILY HERO & TRENDING ---
 if st.session_state.daily_hero is None or st.session_state.daily_trending is None:
-    pool = fetch_popular_pool(40)
-    if not pool.empty:
-        sampled = pool.sample(n=min(9, len(pool)), random_state=42)
+    sampled = fetch_popular_pool(limit=9, pool_size=100)
+    if not sampled.empty:
         st.session_state.daily_hero = sampled.iloc[0].to_dict()
         st.session_state.daily_trending = sampled.iloc[1:]
 
